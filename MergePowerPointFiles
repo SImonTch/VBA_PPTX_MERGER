@@ -1,0 +1,157 @@
+Sub MergePowerPointFiles()
+    Dim folderPath As String
+    Dim fileName As String
+    Dim sourcePres As Object
+    Dim targetPres As Object
+    Dim slideCount As Long
+    Dim i As Long
+    Dim processedFiles As Long
+    
+    ' Set the folder path containing PowerPoint files
+    folderPath = InputBox("Enter the folder path containing your PowerPoint files:", "Folder Path", "C:\")
+    
+    If folderPath = "" Then
+        MsgBox "No folder path entered. Operation cancelled.", vbExclamation
+        Exit Sub
+    End If
+    
+    ' Ensure folder path ends with backslash
+    If Right(folderPath, 1) <> "\" Then
+        folderPath = folderPath & "\"
+    End If
+    
+    ' Create new presentation for merged content
+    Set targetPres = CreateObject("PowerPoint.Application").Presentations.Add
+    
+    ' Make PowerPoint visible
+    CreateObject("PowerPoint.Application").Visible = True
+    
+    ' Delete the default blank slide if it exists
+    If targetPres.Slides.Count > 0 Then
+        targetPres.Slides(1).Delete
+    End If
+    
+    processedFiles = 0
+    
+    ' Process files in numerical order: 1, 2, 3, etc.
+    Dim fileNum As Long
+    fileNum = 1
+    
+    Do
+        ' Try different file extensions
+        fileName = ""
+        If Dir(folderPath & fileNum & ".pptx") <> "" Then
+            fileName = fileNum & ".pptx"
+        ElseIf Dir(folderPath & fileNum & ".ppt") <> "" Then
+            fileName = fileNum & ".ppt"
+        ElseIf Dir(folderPath & fileNum & ".ppsx") <> "" Then
+            fileName = fileNum & ".ppsx"
+        End If
+        
+        If fileName <> "" Then
+            On Error Resume Next
+            
+            ' Try to open the source presentation
+            Set sourcePres = CreateObject("PowerPoint.Application").Presentations.Open(folderPath & fileName, True, False, False)
+            
+            If Err.Number = 0 Then
+                slideCount = sourcePres.Slides.Count
+                
+                ' Copy all slides from source to target
+                If slideCount > 0 Then
+                    sourcePres.Slides.Range().Copy
+                    targetPres.Slides.Paste
+                    
+                    processedFiles = processedFiles + 1
+                    Debug.Print "Merged: " & fileName & " (" & slideCount & " slides)"
+                End If
+                
+                ' Close source presentation
+                sourcePres.Close
+                Set sourcePres = Nothing
+            Else
+                Debug.Print "Error opening: " & fileName
+            End If
+            
+            Err.Clear
+            On Error GoTo 0
+        Else
+            ' No more files found, exit loop
+            Exit Do
+        End If
+        
+        fileNum = fileNum + 1
+        
+        ' Safety check to prevent infinite loop
+        If fileNum > 1000 Then Exit Do
+        
+    Loop
+    
+    ' Display completion message
+    If processedFiles > 0 Then
+        MsgBox "Merge completed!" & vbCrLf & _
+               "Files processed: " & processedFiles & vbCrLf & _
+               "Total slides: " & targetPres.Slides.Count, vbInformation
+    Else
+        MsgBox "No PowerPoint files found to merge.", vbExclamation
+    End If
+    
+End Sub
+
+' Even simpler version if the above doesn't work
+Sub SimpleMerge()
+    Dim folderPath As String
+    Dim i As Integer
+    Dim fileName As String
+    
+    folderPath = InputBox("Enter the folder path:", "Folder Path", "C:\")
+    
+    If folderPath = "" Then Exit Sub
+    
+    ' This will just open the files one by one
+    ' You can then manually copy slides (Ctrl+A, then Ctrl+C, then paste in your main file)
+    
+    For i = 1 To 50 ' Check files 1 through 50
+        fileName = ""
+        
+        If Dir(folderPath & i & ".pptx") <> "" Then
+            fileName = folderPath & i & ".pptx"
+        ElseIf Dir(folderPath & i & ".ppt") <> "" Then
+            fileName = folderPath & i & ".ppt"
+        End If
+        
+        If fileName <> "" Then
+            On Error Resume Next
+            Workbooks.Parent.Presentations.Open fileName
+            If Err.Number = 0 Then
+                MsgBox "Opened file: " & i & " - Copy slides manually (Ctrl+A, Ctrl+C), then click OK for next file"
+            End If
+            On Error GoTo 0
+        End If
+    Next i
+    
+End Sub
+
+' Manual approach - just list what files exist
+Sub ListFiles()
+    Dim folderPath As String
+    Dim i As Integer
+    Dim fileList As String
+    
+    folderPath = InputBox("Enter the folder path:", "Folder Path", "C:\")
+    
+    If folderPath = "" Then Exit Sub
+    fileList = "Files found:" & vbCrLf & vbCrLf
+    
+    For i = 1 To 100
+        If Dir(folderPath & i & ".pptx") <> "" Then
+            fileList = fileList & i & ".pptx" & vbCrLf
+        ElseIf Dir(folderPath & i & ".ppt") <> "" Then
+            fileList = fileList & i & ".ppt" & vbCrLf
+        ElseIf Dir(folderPath & i & ".ppsx") <> "" Then
+            fileList = fileList & i & ".ppsx" & vbCrLf
+        End If
+    Next i
+    
+    MsgBox fileList, vbInformation, "Available Files"
+End Sub
